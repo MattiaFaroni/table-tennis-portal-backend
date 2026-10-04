@@ -1,0 +1,16 @@
+.gradle/
+build/
+target/
+*.class
+.git/
+.gitignore
+.gitattributes
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
+*.tmp
+**/*.env
+**/application-*.properties
+*.md

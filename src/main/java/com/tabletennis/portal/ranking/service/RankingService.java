@@ -29,7 +29,7 @@ public class RankingService {
 	public List<RankingEntryResponse> getSingleRanking(Integer limit) {
 		int safeLimit = normalizeLimit(limit);
 		Pageable pageable = PageRequest.of(0, safeLimit);
-		List<User> users = userRepository.findAllByOrderBySingleEloDescUsernameAsc(pageable);
+		List<User> users = userRepository.findAllByEnabledTrueOrderBySingleEloDescUsernameAsc(pageable);
 		return toRankingResponse(users, User::getSingleElo);
 	}
 
@@ -42,7 +42,7 @@ public class RankingService {
 	public List<RankingEntryResponse> getDoubleRanking(Integer limit) {
 		int safeLimit = normalizeLimit(limit);
 		Pageable pageable = PageRequest.of(0, safeLimit);
-		List<User> users = userRepository.findAllByOrderByDoubleEloDescUsernameAsc(pageable);
+		List<User> users = userRepository.findAllByEnabledTrueOrderByDoubleEloDescUsernameAsc(pageable);
 		return toRankingResponse(users, User::getDoubleElo);
 	}
 

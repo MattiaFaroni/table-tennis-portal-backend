@@ -18,9 +18,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	boolean existsByUsername(String username);
 
-	List<User> findAllByOrderBySingleEloDescUsernameAsc(Pageable pageable);
+	List<User> findAllByEnabledTrueOrderBySingleEloDescUsernameAsc(Pageable pageable);
 
-	List<User> findAllByOrderByDoubleEloDescUsernameAsc(Pageable pageable);
+	List<User> findAllByEnabledTrueOrderByDoubleEloDescUsernameAsc(Pageable pageable);
 
 	@Query(value = """
 			select
@@ -30,6 +30,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
 				u.singleElo as rating,
 				u.weeklySingleRank as weeklySingleRank,
 				u.weeklyDoubleRank as weeklyDoubleRank,
+				(
+					select count(ahead)
+					from User ahead
+					where ahead.enabled = true
+					and (ahead.singleElo > u.singleElo
+					or (ahead.singleElo = u.singleElo and ahead.username <= u.username))
+				) as currentRank,
+				(
+					select count(ahead) + 1
+					from User ahead
+					where ahead.enabled = true
+					and ahead.weeklySingleRank is not null
+					and ahead.weeklySingleRank < u.weeklySingleRank
+				) as previousRank,
 
 				(
 					select count(distinct wonMatch.id)
@@ -69,6 +83,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
 				u.doubleElo as rating,
 				u.weeklySingleRank as weeklySingleRank,
 				u.weeklyDoubleRank as weeklyDoubleRank,
+				(
+					select count(ahead)
+					from User ahead
+					where ahead.enabled = true
+					and (ahead.doubleElo > u.doubleElo
+					or (ahead.doubleElo = u.doubleElo and ahead.username <= u.username))
+				) as currentRank,
+				(
+					select count(ahead) + 1
+					from User ahead
+					where ahead.enabled = true
+					and ahead.weeklyDoubleRank is not null
+					and ahead.weeklyDoubleRank < u.weeklyDoubleRank
+				) as previousRank,
 
 				(
 					select count(distinct wonMatch.id)
@@ -102,25 +130,37 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	@Modifying(clearAutomatically = true)
 	@Query(value = """
-			update users u
-			set weekly_single_rank = ranked.rank
-			from (
+			with active_ranks as (
 				select id, row_number() over (order by single_elo desc, username) as rank
 				from users
-			) ranked
-			where u.id = ranked.id
+				where enabled = true
+			), all_ranks as (
+				select all_users.id, active_ranks.rank
+				from users all_users
+				left join active_ranks on active_ranks.id = all_users.id
+			)
+			update users u
+			set weekly_single_rank = all_ranks.rank
+			from all_ranks
+			where u.id = all_ranks.id
 			""", nativeQuery = true)
 	void updateWeeklySingleRanks();
 
 	@Modifying(clearAutomatically = true)
 	@Query(value = """
-			update users u
-			set weekly_double_rank = ranked.rank
-			from (
+			with active_ranks as (
 				select id, row_number() over (order by double_elo desc, username) as rank
 				from users
-			) ranked
-			where u.id = ranked.id
+				where enabled = true
+			), all_ranks as (
+				select all_users.id, active_ranks.rank
+				from users all_users
+				left join active_ranks on active_ranks.id = all_users.id
+			)
+			update users u
+			set weekly_double_rank = all_ranks.rank
+			from all_ranks
+			where u.id = all_ranks.id
 			""", nativeQuery = true)
 	void updateWeeklyDoubleRanks();
 
@@ -150,7 +190,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	Page<User> findByEnabledFalseAndUsernameContainingIgnoreCase(String username, Pageable pageable);
 
-	boolean existsByWeeklySingleRankIsNull();
+	boolean existsByEnabledTrueAndWeeklySingleRankIsNull();
 
-	boolean existsByWeeklyDoubleRankIsNull();
+	boolean existsByEnabledTrueAndWeeklyDoubleRankIsNull();
 }

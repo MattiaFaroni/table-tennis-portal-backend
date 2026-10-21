@@ -18,8 +18,8 @@ public class WeeklyRankService {
 	@SuppressWarnings("UnusedReturnValue")
 	@Transactional
 	public boolean initializeWeeklyRanksIfMissing() {
-		boolean hasNullSingle = userRepository.existsByWeeklySingleRankIsNull();
-		boolean hasNullDouble = userRepository.existsByWeeklyDoubleRankIsNull();
+		boolean hasNullSingle = userRepository.existsByEnabledTrueAndWeeklySingleRankIsNull();
+		boolean hasNullDouble = userRepository.existsByEnabledTrueAndWeeklyDoubleRankIsNull();
 
 		if (!hasNullSingle && !hasNullDouble) {
 			return false;

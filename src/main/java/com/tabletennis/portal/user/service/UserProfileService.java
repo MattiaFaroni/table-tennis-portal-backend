@@ -107,8 +107,8 @@ public class UserProfileService {
 				.findRecentMatchesByUser(user, PageRequest.of(0, 50))
 				.getContent();
 
-		UserProfileResponse.LastMatchSummary lastMatch =
-				recentMatchEntities.isEmpty() ? null : toLastMatchSummary(recentMatchEntities.getFirst(), user.getId());
+		UserProfileResponse.LastMatchSummary lastSingleMatch = getLatestMatchSummary(user, MatchType.SINGLE);
+		UserProfileResponse.LastMatchSummary lastDoubleMatch = getLatestMatchSummary(user, MatchType.DOUBLE);
 
 		StreakResult streakResult = calculateCurrentStreak(recentMatchEntities, user.getId());
 
@@ -140,10 +140,25 @@ public class UserProfileService {
 				overallWinRate,
 				singleWinRate,
 				doubleWinRate,
-				lastMatch,
+				lastSingleMatch,
+				lastDoubleMatch,
 				streakResult.type(),
 				streakResult.count(),
 				recentMatches);
+	}
+
+	/**
+	 * Retrieves the summary of the latest match for the given user and match type.
+	 * @param user the user for whom the latest match summary is to be retrieved
+	 * @param type the type of matches to filter when searching for the latest match
+	 * @return the summary of the latest match as a LastMatchSummary object, or null if no matches are found
+	 */
+	private UserProfileResponse.LastMatchSummary getLatestMatchSummary(User user, MatchType type) {
+		List<Match> matches = matchRepository
+				.findMyMatches(user, type, null, PageRequest.of(0, 1))
+				.getContent();
+
+		return matches.isEmpty() ? null : toLastMatchSummary(matches.getFirst(), user.getId());
 	}
 
 	/**
@@ -157,6 +172,20 @@ public class UserProfileService {
 		MatchRatingChange ratingChange = matchRatingChangeRepository
 				.findByMatchIdAndUserId(match.getId(), userId)
 				.orElseThrow(() -> new IllegalStateException("Rating change not found for match " + match.getId()));
+		var userTeamSide = match.getParticipants().stream()
+				.filter(participant -> participant.getUser().getId().equals(userId))
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("User is not a participant of the match"))
+				.getTeamSide();
+		List<String> teammates = match.getParticipants().stream()
+				.filter(participant -> participant.getTeamSide() == userTeamSide)
+				.filter(participant -> !participant.getUser().getId().equals(userId))
+				.map(participant -> participant.getUser().getUsername())
+				.toList();
+		List<String> opponents = match.getParticipants().stream()
+				.filter(participant -> participant.getTeamSide() != userTeamSide)
+				.map(participant -> participant.getUser().getUsername())
+				.toList();
 
 		return new UserProfileResponse.LastMatchSummary(
 				match.getId(),
@@ -166,7 +195,9 @@ public class UserProfileService {
 				ratingChange.isWinner(),
 				ratingChange.getRatingBefore(),
 				ratingChange.getRatingAfter(),
-				ratingChange.getRatingDelta());
+				ratingChange.getRatingDelta(),
+				teammates,
+				opponents);
 	}
 
 	/**

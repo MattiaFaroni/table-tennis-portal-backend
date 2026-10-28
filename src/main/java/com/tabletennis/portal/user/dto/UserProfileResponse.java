@@ -25,7 +25,8 @@ public record UserProfileResponse(
 		double overallWinRate,
 		double singleWinRate,
 		double doubleWinRate,
-		LastMatchSummary lastMatch,
+		LastMatchSummary lastSingleMatch,
+		LastMatchSummary lastDoubleMatch,
 		StreakType currentStreakType,
 		int currentStreakCount,
 		List<RecentMatchSummary> recentMatches) {
@@ -37,7 +38,9 @@ public record UserProfileResponse(
 			boolean userWon,
 			int ratingBefore,
 			int ratingAfter,
-			int ratingDelta) {}
+			int ratingDelta,
+			List<String> teammates,
+			List<String> opponents) {}
 
 	public record RecentMatchSummary(
 			Long id,

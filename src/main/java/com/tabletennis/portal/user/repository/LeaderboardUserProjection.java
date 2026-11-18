@@ -14,6 +14,10 @@ public interface LeaderboardUserProjection {
 
 	Integer getWeeklyDoubleRank();
 
+	long getCurrentRank();
+
+	long getPreviousRank();
+
 	long getMatchesWon();
 
 	long getMatchesLost();

@@ -57,7 +57,7 @@ public class LeaderboardService {
 
 					double winRate = calculateWinRate(matchesWon, totalMatches);
 
-					int currentRank = safePage * safeSize + i + 1;
+					int currentRank = Math.toIntExact(row.getCurrentRank());
 					int previousRank;
 
 					Integer weeklyRank =
@@ -66,7 +66,7 @@ public class LeaderboardService {
 								case DOUBLE -> row.getWeeklyDoubleRank();
 							};
 
-					previousRank = (weeklyRank != null) ? weeklyRank : currentRank;
+					previousRank = (weeklyRank != null) ? Math.toIntExact(row.getPreviousRank()) : currentRank;
 
 					return new LeaderboardEntryResponse(
 							currentRank,

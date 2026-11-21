@@ -54,6 +54,7 @@ public class AuthService {
 	 * @param refreshTokenValue the value of the refresh token to validate and refresh
 	 * @return an {@code AuthResponse} object containing the new access token, the refreshed refresh token, and a flag indicating if it's the user's first login
 	 */
+	@Transactional
 	public AuthResponse refresh(String refreshTokenValue) {
 		RefreshToken validToken = refreshTokenService.validateRefreshToken(refreshTokenValue);
 

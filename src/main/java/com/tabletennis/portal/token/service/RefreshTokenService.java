@@ -1,6 +1,6 @@
 package com.tabletennis.portal.token.service;
 
-import com.tabletennis.portal.common.exception.BadRequestException;
+import com.tabletennis.portal.common.exception.UnauthorizedException;
 import com.tabletennis.portal.config.JwtProperties;
 import com.tabletennis.portal.token.entity.RefreshToken;
 import com.tabletennis.portal.token.repository.RefreshTokenRepository;
@@ -35,32 +35,38 @@ public class RefreshTokenService {
 	}
 
 	/**
-	 * Revokes the provided refresh token and generates a new refresh token for the same user.
-	 * @param oldToken the refresh token to be rotated; it will be marked as revoked
-	 * @return a new refresh token created for the user associated with the old token
+	 * Rotates the specified refresh token by revoking it if it is still active and issuing a new refresh token for the same user.
+	 * @param oldToken the existing refresh token to revoke and replace
+	 * @return the newly created and persisted refresh token for the same user
+	 * @throws UnauthorizedException if the existing refresh token has already expired or been revoked
 	 */
 	@Transactional
 	public RefreshToken rotateRefreshToken(RefreshToken oldToken) {
-		oldToken.setRevoked(true);
-		refreshTokenRepository.save(oldToken);
+		int revoked = refreshTokenRepository.revokeIfActive(oldToken.getId());
+		if (revoked != 1) {
+			throw new UnauthorizedException("Refresh token expired or revoked");
+		}
 
 		return createRefreshToken(oldToken.getUser());
 	}
 
 	/**
-	 * Validates the given refresh token by checking whether it exists in the repository and ensuring it has not been revoked or expired.
-	 * @param token the refresh token string to be validated
-	 * @return the corresponding RefreshToken entity if valid
-	 * @throws BadRequestException if the token does not exist in the repository
-	 * @throws IllegalArgumentException if the token is expired or revoked
+	 * Validates the supplied refresh token value by ensuring it is present, exists in the repository, and has not expired or been revoked.
+	 * @param token the refresh token value to validate
+	 * @return the valid RefreshToken associated with the supplied token value
+	 * @throws UnauthorizedException if the token is missing, invalid, expired, or revoked
 	 */
 	public RefreshToken validateRefreshToken(String token) {
+		if (token == null || token.isBlank()) {
+			throw new UnauthorizedException("Refresh token is missing");
+		}
+
 		RefreshToken refreshToken = refreshTokenRepository
-				.findByToken(token)
-				.orElseThrow(() -> new BadRequestException("Invalid refresh token"));
+				.findByTokenForUpdate(token)
+				.orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
 		if (!refreshToken.isValid()) {
-			throw new IllegalArgumentException("Refresh token expired or revoked");
+			throw new UnauthorizedException("Refresh token expired or revoked");
 		}
 
 		return refreshToken;
